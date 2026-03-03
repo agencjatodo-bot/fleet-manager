@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Fleet Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,400&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ======================================================
+   DESIGN SYSTEM
+   ====================================================== */
+:root {
+  --bg: #0A0A0A;
+  --accent: #E8164B;
+  --accent-glow: rgba(232,22,75,.12);
+  --text: #F0F0F0;
+  --text-secondary: #7A7A7A;
+  --panel: #141414;
+  --panel-raised: #1A1A1A;
+  --border: #2A2A2A;
+  --border-light: #333333;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --yellow: #FBBF24;
+  --red: #F43F5E;
+  --green: #34D399;
+  --blue: #60A5FA;
+  --purple: #A78BFA;
+  --cyan: #22D3EE;
+  --orange: #FB923C;
+  --shadow: 0 2px 12px rgba(0,0,0,.4);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ======================================================
+   TOAST
+   ====================================================== */
+#toast {
+  position: fixed; top: 20px; left: 50%; z-index: 9999;
+  padding: 12px 28px; border-radius: 40px;
+  font-size: 13px; font-weight: 600;
+  transform: translate(-50%, -100px);
+  transition: transform .35s cubic-bezier(.4,0,.2,1);
+  max-width: 92vw; text-align: center;
+  box-shadow: var(--shadow); pointer-events: none;
+}
+#toast.show { transform: translate(-50%, 0); }
+#toast.success { background: #065F46; color: var(--green); border: 1px solid #064E3B; }
+#toast.error { background: #4C0519; color: var(--red); border: 1px solid #881337; }
+#toast.info { background: #1E3A5F; color: var(--blue); border: 1px solid #1E40AF; }
+
+/* ======================================================
+   LOADER
+   ====================================================== */
+.loader-overlay {
+  position: fixed; inset: 0; background: rgba(10,10,10,.9);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9998; backdrop-filter: blur(4px);
+}
+.loader-overlay.hidden { display: none; }
+.spinner {
+  width: 40px; height: 40px; border: 3px solid var(--border);
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ======================================================
+   NAV
+   ====================================================== */
+nav {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+}
+.nav-inner {
+  max-width: 1440px; margin: 0 auto;
+  display: flex; align-items: center; padding: 0 24px;
+}
+.nav-brand {
+  font-family: var(--mono); font-size: 15px; font-weight: 700;
+  color: var(--accent); margin-right: auto; padding: 14px 0;
+  letter-spacing: 2px; text-transform: uppercase; white-space: nowrap;
+}
+.nav-links { display: flex; gap: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.nav-link {
+  padding: 14px 18px; cursor: pointer; font-size: 12px;
+  font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-secondary); border-bottom: 2px solid transparent;
+  transition: all .2s; white-space: nowrap; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-link:hover { color: var(--text); }
+.nav-link.active { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ======================================================
+   MAIN
+   ====================================================== */
+main { max-width: 1440px; margin: 0 auto; padding: 24px; }
+.page { display: none; animation: fadeIn .25s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+}
+.section-title {
+  font-size: 18px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--text);
+}
+
+/* ======================================================
+   PANELS
+   ====================================================== */
+.panel {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+}
+.panel-title {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--text-secondary); margin-bottom: 16px;
+}
+
+/* ======================================================
+   FORMS
+   ====================================================== */
+.form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px; }
+.form-group label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .8px; color: var(--text-secondary);
+}
+input, select, textarea {
+  background: var(--bg); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 14px; border-radius: var(--radius-sm);
+  font-size: 14px; font-family: var(--font); transition: border-color .2s; width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+select {
+  cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237A7A7A' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+}
+select option { background: var(--panel); }
+textarea { resize: vertical; min-height: 56px; }
+
+/* ======================================================
+   BUTTONS
+   ====================================================== */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 22px; border-radius: var(--radius-sm); font-size: 12px;
+  font-weight: 700; text-transform: uppercase; letter-spacing: .8px;
+  cursor: pointer; transition: all .2s; font-family: var(--font);
+  border: 1px solid var(--accent); background: transparent; color: var(--accent);
+  -webkit-tap-highlight-color: transparent; white-space: nowrap;
+}
+.btn:hover { background: var(--accent); color: #fff; }
+.btn:active { transform: scale(.97); }
+.btn-sm { padding: 7px 14px; font-size: 11px; }
+.btn-fill { background: var(--accent); color: #fff; }
+.btn-fill:hover { background: #c91240; border-color: #c91240; }
+.btn-danger { border-color: var(--red); color: var(--red); }
+.btn-danger:hover { background: var(--red); color: #fff; }
+.btn-ghost { border-color: var(--border-light); color: var(--text-secondary); }
+.btn-ghost:hover { border-color: var(--text-secondary); color: var(--text); background: transparent; }
+
+/* ======================================================
+   TABLES
+   ====================================================== */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left; padding: 10px 14px; font-size: 10px;
+  font-weight: 700; text-transform: uppercase; letter-spacing: .8px;
+  color: var(--text-secondary); border-bottom: 2px solid var(--border);
+  white-space: nowrap; position: sticky; top: 0; background: var(--panel);
+}
+td {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  font-size: 13px; vertical-align: middle;
+}
+tr:hover td { background: rgba(255,255,255,.02); }
+.table-empty { text-align: center; color: var(--text-secondary); padding: 40px 20px !important; }
+
+/* ======================================================
+   BADGES
+   ====================================================== */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.badge-ok { background: rgba(52,211,153,.1); color: var(--green); }
+.badge-warn { background: rgba(251,191,36,.1); color: var(--yellow); }
+.badge-danger { background: rgba(244,63,94,.12); color: var(--red); }
+.badge-info { background: rgba(96,165,250,.1); color: var(--blue); }
+.badge-neutral { background: rgba(122,122,122,.1); color: var(--text-secondary); }
+.badge-accent { background: var(--accent-glow); color: var(--accent); }
+
+/* ======================================================
+   MODALS
+   ====================================================== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.75);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; opacity: 0; pointer-events: none;
+  transition: opacity .2s; backdrop-filter: blur(4px); padding: 16px;
+}
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal {
+  background: var(--panel-raised); border: 1px solid var(--border-light);
+  border-radius: var(--radius); padding: 24px; width: 100%;
+  max-width: 520px; max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.modal-header {
+  font-size: 15px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 20px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* ======================================================
+   CALENDAR — DESKTOP (Gantt table)
+   ====================================================== */
+.cal-controls {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.cal-month-label {
+  font-family: var(--mono); font-size: 16px; font-weight: 700;
+  min-width: 180px; text-align: center;
+}
+
+.cal-table-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.cal-table { width: max-content; min-width: 100%; border-collapse: collapse; }
+.cal-table th, .cal-table td { padding: 0; border: 1px solid var(--border); }
+.cal-table th {
+  background: var(--panel-raised); font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary);
+  text-align: center; padding: 8px 2px; min-width: 36px;
+}
+.cal-table th.col-vehicle {
+  text-align: left; padding: 8px 12px; min-width: 140px;
+  position: sticky; left: 0; z-index: 2; background: var(--panel-raised);
+}
+.cal-table th.today-col { color: var(--accent); background: var(--accent-glow); }
+.cal-table th.weekend { color: var(--text-secondary); opacity: .6; }
+
+.cal-table td.cell-vehicle {
+  background: var(--panel); font-size: 12px; font-weight: 600;
+  padding: 6px 12px; white-space: nowrap;
+  position: sticky; left: 0; z-index: 1;
+  border-right: 2px solid var(--border-light);
+}
+.cal-table td.cell-vehicle .cv-plate { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.cal-table td.cell-vehicle .cv-model { font-size: 10px; color: var(--text-secondary); font-weight: 500; }
+
+.cal-table td.cell-day {
+  background: var(--bg); min-width: 36px; height: 40px;
+  position: relative; cursor: pointer; vertical-align: middle; transition: background .1s;
+}
+.cal-table td.cell-day:hover { background: var(--accent-glow); }
+.cal-table td.cell-day.today { box-shadow: inset 0 0 0 1px var(--accent); }
+.cal-table td.cell-day.weekend { background: #0D0D0D; }
+
+.cal-block {
+  position: absolute; top: 4px; bottom: 4px; left: 1px; right: 1px;
+  border-radius: 4px; display: flex; align-items: center;
+  padding: 0 5px; font-size: 10px; font-weight: 700; color: #fff;
+  cursor: pointer; overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis; z-index: 1; transition: opacity .15s;
+}
+.cal-block:hover { opacity: .85; }
+.cal-block-start { left: 3px; border-radius: 4px 0 0 4px; }
+.cal-block-end { right: 3px; border-radius: 0 4px 4px 0; }
+.cal-block-single { left: 3px; right: 3px; border-radius: 4px; }
+.cal-block-mid { left: 0; right: 0; border-radius: 0; }
+
+/* ======================================================
+   CALENDAR — MOBILE (card list)
+   ====================================================== */
+.cal-mobile { display: none; }
+.cal-m-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px;
+  border-left: 4px solid var(--blue); cursor: pointer;
+  transition: border-color .15s;
+}
+.cal-m-card:active { border-color: var(--accent); }
+.cal-m-card .cm-vehicle { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.cal-m-card .cm-model { font-size: 11px; color: var(--text-secondary); }
+.cal-m-card .cm-dates { font-size: 13px; margin-top: 6px; }
+.cal-m-card .cm-user { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.cal-m-card .cm-note { font-size: 11px; color: var(--text-secondary); font-style: italic; margin-top: 2px; }
+.cal-m-empty { text-align: center; color: var(--text-secondary); padding: 32px 16px; font-size: 13px; }
+
+/* ======================================================
+   VEHICLES — DESKTOP TABLE
+   ====================================================== */
+.v-table .vt-img { width: 48px; height: 36px; border-radius: 6px; object-fit: cover; background: var(--bg); vertical-align: middle; }
+.v-table .vt-placeholder { width: 48px; height: 36px; border-radius: 6px; background: var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; vertical-align: middle; }
+.v-table .vt-plate { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+.v-table .vt-note { font-size: 10px; font-weight: 700; color: var(--yellow); }
+.v-table tr.needs-data { border-left: 3px solid var(--yellow); }
+
+/* ======================================================
+   VEHICLES — MOBILE CARDS
+   ====================================================== */
+.v-mobile { display: none; }
+.vm-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+  transition: border-color .2s;
+}
+.vm-card.needs-data { border-color: var(--yellow); }
+.vm-top { display: flex; gap: 14px; margin-bottom: 12px; }
+.vm-img {
+  width: 72px; height: 54px; border-radius: var(--radius-sm);
+  object-fit: cover; background: var(--border); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; overflow: hidden;
+}
+.vm-img img { width: 100%; height: 100%; object-fit: cover; }
+.vm-plate { font-family: var(--mono); font-weight: 700; font-size: 15px; }
+.vm-model { font-size: 12px; color: var(--text-secondary); }
+.vm-warn { font-size: 10px; font-weight: 700; color: var(--yellow); margin-top: 4px; }
+.vm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.vm-stat-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary); }
+.vm-stat-value { font-size: 12px; font-weight: 600; }
+
+/* ======================================================
+   FUEL STATS
+   ====================================================== */
+.fuel-stats-bar {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px; margin-bottom: 16px;
+}
+.fuel-stat-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px;
+}
+.fs-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--text-secondary); margin-bottom: 4px; }
+.fs-value { font-family: var(--mono); font-size: 20px; font-weight: 700; }
+
+/* ======================================================
+   FUEL — MOBILE CARDS
+   ====================================================== */
+.fuel-mobile { display: none; }
+.fm-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px;
+}
+.fm-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.fm-vehicle { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.fm-date { font-size: 11px; color: var(--text-secondary); }
+.fm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+.fm-label { font-size: 9px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary); }
+
+/* ======================================================
+   ALERTS — MOBILE CARDS
+   ====================================================== */
+.alerts-mobile { display: none; }
+.am-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px;
+  border-left: 4px solid var(--yellow);
+}
+.am-card.am-overdue { border-left-color: var(--red); }
+
+/* ======================================================
+   RESPONSIVE
+   ====================================================== */
+@media (max-width: 860px) {
+  main { padding: 14px; }
+  .nav-inner { padding: 0 14px; }
+  .nav-brand { font-size: 13px; letter-spacing: 1.5px; }
+  .nav-link { padding: 12px 12px; font-size: 11px; letter-spacing: .5px; }
+
+  .cal-table-wrap { display: none; }
+  .cal-mobile { display: block; }
+  .v-desktop { display: none; }
+  .v-mobile { display: block; }
+  .fuel-desktop { display: none; }
+  .fuel-mobile { display: block; }
+  .alerts-desktop { display: none; }
+  .alerts-mobile { display: block; }
+
+  .form-group { min-width: 100%; }
+  .section-header { flex-direction: column; align-items: stretch; }
+  .section-header .btn { text-align: center; justify-content: center; }
+  .modal { padding: 20px; }
+}
+
+@media (max-width: 480px) {
+  .nav-link { padding: 12px 8px; font-size: 10px; }
+  .nav-brand { font-size: 12px; margin-right: 8px; }
+  .section-title { font-size: 15px; letter-spacing: 1px; }
+  .cal-month-label { font-size: 14px; min-width: 150px; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- LOADER -->
+<div id="loader" class="loader-overlay hidden"><div class="spinner"></div></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand">Fleet Manager</div>
+    <div class="nav-links">
+      <div class="nav-link active" data-page="calendar">Kalendarz</div>
+      <div class="nav-link" data-page="fuelings">Tankowania</div>
+      <div class="nav-link" data-page="vehicles">Pojazdy</div>
+      <div class="nav-link" data-page="alerts">Alerty</div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main>
+
+<!-- ==================== CALENDAR ==================== -->
+<div id="page-calendar" class="page active">
+  <div class="section-header">
+    <h2 class="section-title">Kalendarz rezerwacji</h2>
+    <button class="btn btn-fill" onclick="openReservationModal()">+ Nowa rezerwacja</button>
+  </div>
+  <div class="cal-controls">
+    <button class="btn btn-sm btn-ghost" onclick="calPrev()">◀ Poprzedni</button>
+    <div class="cal-month-label" id="cal-month-label"></div>
+    <button class="btn btn-sm btn-ghost" onclick="calNext()">Następny ▶</button>
+  </div>
+  <div class="cal-table-wrap" id="cal-desktop"></div>
+  <div class="cal-mobile" id="cal-mobile"></div>
+</div>
+
+<!-- ==================== FUELINGS ==================== -->
+<div id="page-fuelings" class="page">
+  <h2 class="section-title" style="margin-bottom:20px;">Ewidencja tankowań</h2>
+  <div class="panel">
+    <div class="panel-title">Dodaj tankowanie</div>
+    <div class="form-row">
+      <div class="form-group"><label>Pojazd</label><select id="fuel-vehicle"></select></div>
+      <div class="form-group"><label>Data</label><input type="date" id="fuel-date"></div>
+      <div class="form-group"><label>Przebieg (km)</label><input type="number" id="fuel-mileage" placeholder="125000"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Litry</label><input type="number" step="0.01" id="fuel-liters" placeholder="45.5"></div>
+      <div class="form-group"><label>Kwota (PLN)</label><input type="number" step="0.01" id="fuel-amount" placeholder="320.00"></div>
+      <div class="form-group"><label>Płatność</label>
+        <select id="fuel-payment"><option value="karta">Karta</option><option value="gotówka">Gotówka</option><option value="przelew">Przelew</option></select>
+      </div>
+    </div>
+    <button class="btn btn-fill" onclick="submitFueling()">Zapisz tankowanie</button>
+  </div>
+
+  <div class="form-row" style="margin-bottom:12px;">
+    <div class="form-group" style="max-width:280px;">
+      <label>Filtruj po pojeździe</label>
+      <select id="fuel-filter" onchange="renderFuelTable()"><option value="">Wszystkie pojazdy</option></select>
+    </div>
+  </div>
+  <div id="fuel-stats-container"></div>
+
+  <div class="fuel-desktop">
+    <div class="panel table-wrap">
+      <table><thead><tr><th>Data</th><th>Pojazd</th><th>Przebieg</th><th>Litry</th><th>Kwota</th><th>Płatność</th><th>Spalanie</th></tr></thead>
+      <tbody id="fuel-tbody"></tbody></table>
+    </div>
+  </div>
+  <div class="fuel-mobile" id="fuel-mobile-list"></div>
+</div>
+
+<!-- ==================== VEHICLES ==================== -->
+<div id="page-vehicles" class="page">
+  <h2 class="section-title" style="margin-bottom:20px;">Panel pojazdów</h2>
+  <div class="v-desktop">
+    <div class="panel table-wrap">
+      <table class="v-table">
+        <thead><tr><th></th><th>Rejestracja</th><th>Marka / Model</th><th>Przebieg</th><th>Przegląd</th><th>Ubezpieczenie</th><th>Notatki</th><th></th></tr></thead>
+        <tbody id="v-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="v-mobile" id="v-mobile-list"></div>
+</div>
+
+<!-- ==================== ALERTS ==================== -->
+<div id="page-alerts" class="page">
+  <div class="section-header">
+    <h2 class="section-title">Historia alertów</h2>
+    <button class="btn" onclick="manualAlertCheck()">Sprawdź alerty teraz</button>
+  </div>
+  <div class="alerts-desktop">
+    <div class="panel table-wrap">
+      <table><thead><tr><th>Data</th><th>Rejestracja</th><th>Pojazd</th><th>Typ</th><th>Wygasa</th><th>Dni</th><th>Wysłano</th></tr></thead>
+      <tbody id="alerts-tbody"></tbody></table>
+    </div>
+  </div>
+  <div class="alerts-mobile" id="alerts-mobile-list"></div>
+</div>
+
+</main>
+
+<!-- ==================== MODALS ==================== -->
+<div id="modal-reservation" class="modal-overlay" onclick="if(event.target===this)closeModal('modal-reservation')">
+  <div class="modal">
+    <div class="modal-header">Nowa rezerwacja</div>
+    <div class="form-row"><div class="form-group"><label>Pojazd</label><select id="res-vehicle"></select></div></div>
+    <div class="form-row">
+      <div class="form-group"><label>Data od</label><input type="date" id="res-from"></div>
+      <div class="form-group"><label>Data do</label><input type="date" id="res-to"></div>
+    </div>
+    <div class="form-row"><div class="form-group"><label>Użytkownik</label><input type="text" id="res-user" placeholder="Imię i nazwisko"></div></div>
+    <div class="form-row"><div class="form-group"><label>Notatka</label><textarea id="res-note" placeholder="Opcjonalna notatka..."></textarea></div></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-reservation')">Anuluj</button>
+      <button class="btn btn-fill" onclick="submitReservation()">Zarezerwuj</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-res-detail" class="modal-overlay" onclick="if(event.target===this)closeModal('modal-res-detail')">
+  <div class="modal">
+    <div class="modal-header">Szczegóły rezerwacji</div>
+    <div id="res-detail-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="deleteCurrentReservation()">Usuń rezerwację</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-res-detail')">Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-vehicle" class="modal-overlay" onclick="if(event.target===this)closeModal('modal-vehicle')">
+  <div class="modal">
+    <div class="modal-header">Edytuj pojazd</div>
+    <input type="hidden" id="edit-nr">
+    <div class="form-row"><div class="form-group"><label>Przebieg (km)</label><input type="number" id="edit-mileage"></div></div>
+    <div class="form-row">
+      <div class="form-group"><label>Data przeglądu</label><input type="date" id="edit-przeglad"></div>
+      <div class="form-group"><label>Data ubezpieczenia</label><input type="date" id="edit-ubezp"></div>
+    </div>
+    <div class="form-row"><div class="form-group"><label>URL zdjęcia</label><input type="url" id="edit-photo" placeholder="https://..."></div></div>
+    <div class="form-row"><div class="form-group"><label>Notatki</label><textarea id="edit-notes"></textarea></div></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-vehicle')">Anuluj</button>
+      <button class="btn btn-fill" onclick="submitVehicleEdit()">Zapisz</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ==================== SCRIPTS ==================== -->
+<script>
+// ============================================================
+// CONFIG — wklej URL swojego Web App poniżej:
+// ============================================================
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx_CU9JQz8CyyCj54krRx2Qkao_HtgiwhcWjW1jSdVWq8uZLYTtglXkDtErnDa_N0s5/exec';
+
+// ============================================================
+// STATE
+// ============================================================
+let vehicles = [];
+let reservations = [];
+let fuelings = [];
+let alerts = [];
+let calYear, calMonth;
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  document.getElementById('fuel-date').value = now.toISOString().slice(0,10);
+
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      link.classList.add('active');
+      document.getElementById('page-' + link.dataset.page).classList.add('active');
+      window.scrollTo({ top: 0 });
+    });
+  });
+
+  loadAll();
+});
+
+async function loadAll() {
+  showLoader(true);
+  try {
+    const [v, r, f, a] = await Promise.all([
+      apiGet('getVehicles'), apiGet('getReservations'),
+      apiGet('getFuelings'), apiGet('getAlerts')
+    ]);
+    vehicles = v.error ? [] : v;
+    reservations = r.error ? [] : r;
+    fuelings = f.error ? [] : f;
+    alerts = a.error ? [] : a;
+    populateSelects();
+    renderCalendar();
+    renderFuelTable();
+    renderVehicles();
+    renderAlerts();
+  } catch (e) {
+    toast('Brak połączenia z serwerem. Sprawdź SCRIPT_URL.', 'error');
+    console.error(e);
+  }
+  showLoader(false);
+}
+
+// ============================================================
+// API
+// ============================================================
+async function apiGet(action) {
+  if (!SCRIPT_URL) return { error: 'No URL' };
+  const r = await fetch(SCRIPT_URL + '?action=' + action);
+  return r.json();
+}
+async function apiPost(action, data) {
+  if (!SCRIPT_URL) { toast('Ustaw SCRIPT_URL w pliku index.html!', 'error'); return { error: 'No URL' }; }
+  const r = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, data })
+  });
+  return r.json();
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function showLoader(on) { document.getElementById('loader').classList.toggle('hidden', !on); }
+
+function toast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = type + ' show';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow = ''; }
+
+function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function daysUntil(dateStr) {
+  if (!dateStr || dateStr === '—' || dateStr === 'wypożyczalnia') return null;
+  const d = new Date(dateStr); if (isNaN(d)) return null;
+  const today = new Date(); today.setHours(0,0,0,0); d.setHours(0,0,0,0);
+  return Math.round((d - today) / 86400000);
+}
+
+function dateBadge(dateStr) {
+  const days = daysUntil(dateStr);
+  if (days === null) {
+    if (dateStr === 'wypożyczalnia') return '<span class="badge badge-info">wypożyczalnia</span>';
+    return '<span class="badge badge-neutral">—</span>';
+  }
+  if (days < 0) return '<span class="badge badge-danger">' + dateStr + ' (−' + Math.abs(days) + 'd)</span>';
+  if (days <= 30) return '<span class="badge badge-warn">' + dateStr + ' (' + days + 'd)</span>';
+  return '<span class="badge badge-ok">' + dateStr + '</span>';
+}
+
+function populateSelects() {
+  const opts = vehicles.map(v => '<option value="' + esc(v.nrRej) + '">' + esc(v.nrRej) + ' — ' + esc(v.markaModel) + '</option>').join('');
+  ['res-vehicle','fuel-vehicle'].forEach(id => document.getElementById(id).innerHTML = opts);
+  document.getElementById('fuel-filter').innerHTML = '<option value="">Wszystkie pojazdy</option>' + opts;
+}
+
+function fmtNum(n) { return Number(n).toLocaleString('pl-PL'); }
+
+// ============================================================
+// CALENDAR
+// ============================================================
+const M_PL = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const D_PL = ['Pn','Wt','Śr','Cz','Pt','So','Nd'];
+
+function calPrev() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); }
+function calNext() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+
+function renderCalendar() {
+  document.getElementById('cal-month-label').textContent = M_PL[calMonth] + ' ' + calYear;
+  renderCalDesktop();
+  renderCalMobile();
+}
+
+function renderCalDesktop() {
+  const days = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  let h = '<table class="cal-table"><thead><tr><th class="col-vehicle">Pojazd</th>';
+  for (let d = 1; d <= days; d++) {
+    const dt = new Date(calYear, calMonth, d);
+    const dow = dt.getDay();
+    const isToday = dt.getTime() === today.getTime();
+    const isWe = dow === 0 || dow === 6;
+    h += '<th class="' + (isToday ? 'today-col' : '') + (isWe ? ' weekend' : '') + '">' + d + '<br>' + D_PL[dow === 0 ? 6 : dow - 1] + '</th>';
+  }
+  h += '</tr></thead><tbody>';
+
+  vehicles.forEach(v => {
+    const vRes = reservations.filter(r => r.nrRej === v.nrRej);
+    h += '<tr><td class="cell-vehicle"><div class="cv-plate">' + esc(v.nrRej) + '</div><div class="cv-model">' + esc(v.markaModel) + '</div></td>';
+    for (let d = 1; d <= days; d++) {
+      const cd = new Date(calYear, calMonth, d); cd.setHours(0,0,0,0);
+      const dow = cd.getDay();
+      const isToday = cd.getTime() === today.getTime();
+      const isWe = dow === 0 || dow === 6;
+      h += '<td class="cell-day' + (isToday ? ' today' : '') + (isWe ? ' weekend' : '') + '">';
+      vRes.forEach(r => {
+        const from = new Date(r.dataOd); from.setHours(0,0,0,0);
+        const to = new Date(r.dataDo); to.setHours(0,0,0,0);
+        if (cd >= from && cd <= to) {
+          const isStart = cd.getTime() === from.getTime();
+          const isEnd = cd.getTime() === to.getTime();
+          const isSingle = isStart && isEnd;
+          let cls = 'cal-block';
+          if (isSingle) cls += ' cal-block-single';
+          else if (isStart) cls += ' cal-block-start';
+          else if (isEnd) cls += ' cal-block-end';
+          else cls += ' cal-block-mid';
+          h += '<div class="' + cls + '" style="background:' + (r.kolor || '#3B82F6') + ';" onclick="showResDetail(\'' + r.id + '\')" title="' + esc(r.uzytkownik) + (r.notatka ? ': ' + esc(r.notatka) : '') + '">';
+          if (isStart || isSingle) h += esc(r.uzytkownik);
+          h += '</div>';
+        }
+      });
+      h += '</td>';
+    }
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  document.getElementById('cal-desktop').innerHTML = h;
+}
+
+function renderCalMobile() {
+  const ms = new Date(calYear, calMonth, 1);
+  const me = new Date(calYear, calMonth + 1, 0);
+  ms.setHours(0,0,0,0); me.setHours(23,59,59,999);
+
+  const monthRes = reservations.filter(r => {
+    const f = new Date(r.dataOd), t = new Date(r.dataDo);
+    return t >= ms && f <= me;
+  }).sort((a, b) => a.dataOd.localeCompare(b.dataOd));
+
+  if (!monthRes.length) {
+    document.getElementById('cal-mobile').innerHTML = '<div class="cal-m-empty">Brak rezerwacji w ' + M_PL[calMonth].toLowerCase() + ' ' + calYear + '</div>';
+    return;
+  }
+
+  document.getElementById('cal-mobile').innerHTML = monthRes.map(r => {
+    const v = vehicles.find(x => x.nrRej === r.nrRej);
+    const color = r.kolor || '#3B82F6';
+    return '<div class="cal-m-card" style="border-left-color:' + color + ';" onclick="showResDetail(\'' + r.id + '\')">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;">' +
+        '<div class="cm-vehicle">' + esc(r.nrRej) + '</div>' +
+        '<div class="cm-dates" style="font-size:12px;color:var(--text-secondary);">' + r.dataOd + ' → ' + r.dataDo + '</div>' +
+      '</div>' +
+      (v ? '<div class="cm-model">' + esc(v.markaModel) + '</div>' : '') +
+      '<div class="cm-user" style="margin-top:6px;">👤 ' + esc(r.uzytkownik) + '</div>' +
+      (r.notatka ? '<div class="cm-note">' + esc(r.notatka) + '</div>' : '') +
+      '</div>';
+  }).join('');
+}
+
+// ---- RESERVATION ACTIONS ----
+function openReservationModal() {
+  ['res-from','res-to','res-user','res-note'].forEach(id => document.getElementById(id).value = '');
+  openModal('modal-reservation');
+}
+
+async function submitReservation() {
+  const d = {
+    nrRej: document.getElementById('res-vehicle').value,
+    dataOd: document.getElementById('res-from').value,
+    dataDo: document.getElementById('res-to').value,
+    uzytkownik: document.getElementById('res-user').value,
+    notatka: document.getElementById('res-note').value
+  };
+  if (!d.dataOd || !d.dataDo || !d.uzytkownik) { toast('Wypełnij wymagane pola!', 'error'); return; }
+  if (d.dataOd > d.dataDo) { toast('Data "od" nie może być późniejsza niż "do"!', 'error'); return; }
+  showLoader(true);
+  const res = await apiPost('addReservation', d);
+  showLoader(false);
+  if (res.error) { toast(res.error, 'error'); return; }
+  toast('Rezerwacja dodana!', 'success');
+  closeModal('modal-reservation');
+  await loadAll();
+}
+
+let currentResId = '';
+function showResDetail(id) {
+  const r = reservations.find(x => x.id === id); if (!r) return;
+  currentResId = id;
+  const v = vehicles.find(x => x.nrRej === r.nrRej);
+  const days = Math.round((new Date(r.dataDo) - new Date(r.dataOd)) / 86400000) + 1;
+  document.getElementById('res-detail-body').innerHTML =
+    '<div style="display:flex;flex-direction:column;gap:12px;">' +
+    '<div><div style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-secondary);margin-bottom:2px;">Pojazd</div><strong style="font-family:var(--mono);font-size:16px;">' + esc(r.nrRej) + '</strong>' + (v ? '<span style="color:var(--text-secondary);margin-left:8px;">' + esc(v.markaModel) + '</span>' : '') + '</div>' +
+    '<div><div style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-secondary);margin-bottom:2px;">Termin (' + days + ' dni)</div><strong>' + r.dataOd + '</strong> → <strong>' + r.dataDo + '</strong></div>' +
+    '<div><div style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-secondary);margin-bottom:2px;">Użytkownik</div><strong>' + esc(r.uzytkownik) + '</strong></div>' +
+    (r.notatka ? '<div><div style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-secondary);margin-bottom:2px;">Notatka</div>' + esc(r.notatka) + '</div>' : '') +
+    '</div>';
+  openModal('modal-res-detail');
+}
+
+async function deleteCurrentReservation() {
+  if (!confirm('Na pewno usunąć tę rezerwację?')) return;
+  showLoader(true);
+  const res = await apiPost('deleteReservation', { id: currentResId });
+  showLoader(false);
+  if (res.error) { toast(res.error, 'error'); return; }
+  toast('Rezerwacja usunięta.', 'success');
+  closeModal('modal-res-detail');
+  await loadAll();
+}
+
+// ============================================================
+// FUELINGS
+// ============================================================
+async function submitFueling() {
+  const d = {
+    nrRej: document.getElementById('fuel-vehicle').value,
+    data: document.getElementById('fuel-date').value,
+    przebieg: document.getElementById('fuel-mileage').value,
+    litry: document.getElementById('fuel-liters').value,
+    kwota: document.getElementById('fuel-amount').value,
+    platnosc: document.getElementById('fuel-payment').value
+  };
+  if (!d.data || !d.przebieg || !d.litry || !d.kwota) { toast('Wypełnij wszystkie pola!', 'error'); return; }
+  showLoader(true);
+  const res = await apiPost('addFueling', d);
+  showLoader(false);
+  if (res.error) { toast(res.error, 'error'); return; }
+  toast('Tankowanie zapisane!', 'success');
+  ['fuel-mileage','fuel-liters','fuel-amount'].forEach(id => document.getElementById(id).value = '');
+  await loadAll();
+}
+
+function renderFuelTable() {
+  const filterNr = document.getElementById('fuel-filter').value;
+  let filtered = filterNr ? fuelings.filter(f => f.nrRej === filterNr) : [...fuelings];
+  filtered.sort((a, b) => b.data.localeCompare(a.data));
+
+  const emptyMsg = '<tr><td class="table-empty" colspan="7">Brak tankowań</td></tr>';
+  const emptyMob = '<div style="text-align:center;color:var(--text-secondary);padding:32px;">Brak tankowań</div>';
+
+  if (!filtered.length) {
+    document.getElementById('fuel-tbody').innerHTML = emptyMsg;
+    document.getElementById('fuel-mobile-list').innerHTML = emptyMob;
+    document.getElementById('fuel-stats-container').innerHTML = '';
+    return;
+  }
+
+  // Desktop table
+  document.getElementById('fuel-tbody').innerHTML = filtered.map(f => {
+    const v = vehicles.find(x => x.nrRej === f.nrRej);
+    const c = calcConsumption(f);
+    return '<tr><td style="white-space:nowrap;">' + f.data + '</td>' +
+      '<td><span style="font-family:var(--mono);font-weight:700;">' + esc(f.nrRej) + '</span>' +
+      (v ? '<br><span style="font-size:11px;color:var(--text-secondary);">' + esc(v.markaModel) + '</span>' : '') + '</td>' +
+      '<td style="font-family:var(--mono);">' + fmtNum(f.przebieg) + ' km</td>' +
+      '<td>' + f.litry + ' l</td>' +
+      '<td>' + Number(f.kwota).toFixed(2) + ' zł</td>' +
+      '<td>' + esc(f.platnosc) + '</td>' +
+      '<td>' + (c !== null ? '<span style="font-family:var(--mono);">' + c.toFixed(1) + '</span> l/100km' : '<span style="color:var(--text-secondary);">—</span>') + '</td></tr>';
+  }).join('');
+
+  // Mobile cards
+  document.getElementById('fuel-mobile-list').innerHTML = filtered.map(f => {
+    const v = vehicles.find(x => x.nrRej === f.nrRej);
+    const c = calcConsumption(f);
+    return '<div class="fm-card">' +
+      '<div class="fm-top"><span class="fm-vehicle">' + esc(f.nrRej) + '</span><span class="fm-date">' + f.data + '</span></div>' +
+      (v ? '<div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;">' + esc(v.markaModel) + '</div>' : '') +
+      '<div class="fm-grid">' +
+        '<div><div class="fm-label">Przebieg</div><strong>' + fmtNum(f.przebieg) + ' km</strong></div>' +
+        '<div><div class="fm-label">Litry</div><strong>' + f.litry + ' l</strong></div>' +
+        '<div><div class="fm-label">Kwota</div><strong>' + Number(f.kwota).toFixed(2) + ' zł</strong></div>' +
+        '<div><div class="fm-label">Spalanie</div><strong>' + (c !== null ? c.toFixed(1) + ' l/100km' : '—') + '</strong></div>' +
+      '</div></div>';
+  }).join('');
+
+  // Stats
+  if (filterNr && filtered.length >= 2) {
+    const sorted = [...filtered].sort((a,b) => Number(a.przebieg) - Number(b.przebieg));
+    const minKm = Number(sorted[0].przebieg), maxKm = Number(sorted[sorted.length-1].przebieg);
+    let totalLiters = 0;
+    sorted.slice(1).forEach(f => totalLiters += Number(f.litry));
+    const dist = maxKm - minKm;
+    const avg = dist > 0 ? (totalLiters / dist * 100).toFixed(1) : '—';
+    const totalCost = filtered.reduce((s,f) => s + Number(f.kwota), 0);
+
+    document.getElementById('fuel-stats-container').innerHTML =
+      '<div class="fuel-stats-bar">' +
+      '<div class="fuel-stat-card"><div class="fs-label">Śr. spalanie</div><div class="fs-value">' + avg + ' <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">l/100km</span></div></div>' +
+      '<div class="fuel-stat-card"><div class="fs-label">Tankowań</div><div class="fs-value">' + filtered.length + '</div></div>' +
+      '<div class="fuel-stat-card"><div class="fs-label">Łączny koszt</div><div class="fs-value">' + fmtNum(totalCost.toFixed(0)) + ' <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">zł</span></div></div>' +
+      '<div class="fuel-stat-card"><div class="fs-label">Zakres km</div><div class="fs-value" style="font-size:14px;">' + fmtNum(minKm) + ' — ' + fmtNum(maxKm) + '</div></div>' +
+      '</div>';
+  } else {
+    document.getElementById('fuel-stats-container').innerHTML = '';
+  }
+}
+
+function calcConsumption(fueling) {
+  const sameCar = fuelings.filter(f => f.nrRej === fueling.nrRej && Number(f.przebieg) < Number(fueling.przebieg));
+  if (!sameCar.length) return null;
+  sameCar.sort((a,b) => Number(b.przebieg) - Number(a.przebieg));
+  const dist = Number(fueling.przebieg) - Number(sameCar[0].przebieg);
+  return dist > 0 ? (Number(fueling.litry) / dist) * 100 : null;
+}
+
+// ============================================================
+// VEHICLES
+// ============================================================
+function renderVehicles() {
+  const emptyRow = '<tr><td class="table-empty" colspan="8">Brak pojazdów. Uruchom initializeSheet() w Apps Script.</td></tr>';
+  const emptyMob = '<div style="text-align:center;color:var(--text-secondary);padding:40px;">Brak pojazdów</div>';
+
+  if (!vehicles.length) {
+    document.getElementById('v-tbody').innerHTML = emptyRow;
+    document.getElementById('v-mobile-list').innerHTML = emptyMob;
+    return;
+  }
+
+  // Desktop table
+  document.getElementById('v-tbody').innerHTML = vehicles.map(v => {
+    const nd = v.notatki && v.notatki.includes('WYMAGA UZUPEŁNIENIA');
+    const img = v.zdjecieURL
+      ? '<img class="vt-img" src="' + esc(v.zdjecieURL) + '" onerror="this.outerHTML=\'<span class=vt-placeholder>🚗</span>\'">'
+      : '<span class="vt-placeholder">🚗</span>';
+    const note = nd
+      ? '<span class="vt-note">⚠ WYMAGA UZUPEŁNIENIA</span>'
+      : (v.notatki ? '<span style="font-size:11px;color:var(--text-secondary);">' + esc(v.notatki) + '</span>' : '');
+
+    return '<tr class="' + (nd ? 'needs-data' : '') + '">' +
+      '<td>' + img + '</td>' +
+      '<td><span class="vt-plate">' + esc(v.nrRej) + '</span></td>' +
+      '<td>' + esc(v.markaModel) + '</td>' +
+      '<td style="font-family:var(--mono);font-weight:600;">' + (v.przebieg ? fmtNum(v.przebieg) + ' km' : '—') + '</td>' +
+      '<td>' + dateBadge(v.dataPrzegladu) + '</td>' +
+      '<td>' + dateBadge(v.dataUbezpieczenia) + '</td>' +
+      '<td>' + note + '</td>' +
+      '<td><button class="btn btn-sm" onclick="openVehicleEdit(\'' + esc(v.nrRej) + '\')">Edytuj</button></td></tr>';
+  }).join('');
+
+  // Mobile cards
+  document.getElementById('v-mobile-list').innerHTML = vehicles.map(v => {
+    const nd = v.notatki && v.notatki.includes('WYMAGA UZUPEŁNIENIA');
+    const imgInner = v.zdjecieURL
+      ? '<img src="' + esc(v.zdjecieURL) + '" onerror="this.outerHTML=\'🚗\'" style="width:100%;height:100%;object-fit:cover;">'
+      : '🚗';
+    return '<div class="vm-card' + (nd ? ' needs-data' : '') + '">' +
+      '<div class="vm-top">' +
+        '<div class="vm-img">' + imgInner + '</div>' +
+        '<div style="flex:1;">' +
+          '<div class="vm-plate">' + esc(v.nrRej) + '</div>' +
+          '<div class="vm-model">' + esc(v.markaModel) + '</div>' +
+          (nd ? '<div class="vm-warn">⚠ WYMAGA UZUPEŁNIENIA</div>' : '') +
+          (v.notatki === '[*]' ? '<div class="vm-warn" style="color:var(--blue);">★ Oznaczony [*]</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="vm-stats">' +
+        '<div><span class="vm-stat-label">Przebieg</span><div class="vm-stat-value">' + (v.przebieg ? fmtNum(v.przebieg) + ' km' : '—') + '</div></div>' +
+        '<div><span class="vm-stat-label">Przegląd</span><div class="vm-stat-value">' + dateBadge(v.dataPrzegladu) + '</div></div>' +
+        '<div><span class="vm-stat-label">Ubezpieczenie</span><div class="vm-stat-value">' + dateBadge(v.dataUbezpieczenia) + '</div></div>' +
+        '<div><span class="vm-stat-label">Notatki</span><div class="vm-stat-value" style="font-size:11px;color:var(--text-secondary);">' + (v.notatki && !nd ? esc(v.notatki) : '—') + '</div></div>' +
+      '</div>' +
+      '<button class="btn btn-sm" style="width:100%;" onclick="openVehicleEdit(\'' + esc(v.nrRej) + '\')">Edytuj dane</button>' +
+      '</div>';
+  }).join('');
+}
+
+function openVehicleEdit(nrRej) {
+  const v = vehicles.find(x => x.nrRej === nrRej); if (!v) return;
+  document.getElementById('edit-nr').value = v.nrRej;
+  document.getElementById('edit-mileage').value = v.przebieg || '';
+  document.getElementById('edit-przeglad').value = (v.dataPrzegladu && v.dataPrzegladu !== '—') ? v.dataPrzegladu : '';
+  document.getElementById('edit-ubezp').value = (v.dataUbezpieczenia && !['—','wypożyczalnia'].includes(v.dataUbezpieczenia)) ? v.dataUbezpieczenia : '';
+  document.getElementById('edit-photo').value = v.zdjecieURL || '';
+  document.getElementById('edit-notes').value = v.notatki || '';
+  openModal('modal-vehicle');
+}
+
+async function submitVehicleEdit() {
+  const d = {
+    nrRej: document.getElementById('edit-nr').value,
+    przebieg: document.getElementById('edit-mileage').value,
+    dataPrzegladu: document.getElementById('edit-przeglad').value,
+    dataUbezpieczenia: document.getElementById('edit-ubezp').value,
+    zdjecieURL: document.getElementById('edit-photo').value,
+    notatki: document.getElementById('edit-notes').value
+  };
+  showLoader(true);
+  const res = await apiPost('updateVehicle', d);
+  showLoader(false);
+  if (res.error) { toast(res.error, 'error'); return; }
+  toast('Pojazd zaktualizowany!', 'success');
+  closeModal('modal-vehicle');
+  await loadAll();
+}
+
+// ============================================================
+// ALERTS
+// ============================================================
+function renderAlerts() {
+  const emptyRow = '<tr><td class="table-empty" colspan="7">Brak alertów</td></tr>';
+  if (!alerts.length) {
+    document.getElementById('alerts-tbody').innerHTML = emptyRow;
+    document.getElementById('alerts-mobile-list').innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:32px;">Brak alertów</div>';
+    return;
+  }
+
+  const sorted = [...alerts].reverse();
+
+  // Desktop
+  document.getElementById('alerts-tbody').innerHTML = sorted.map(a => {
+    const d = Number(a.dniDoWygasniecia);
+    const cls = d < 0 ? 'badge-danger' : 'badge-warn';
+    return '<tr><td style="white-space:nowrap;">' + a.timestamp + '</td>' +
+      '<td><span style="font-family:var(--mono);font-weight:700;">' + esc(a.nrRej) + '</span></td>' +
+      '<td>' + esc(a.markaModel) + '</td>' +
+      '<td><span class="badge badge-accent">' + esc(a.typAlertu) + '</span></td>' +
+      '<td>' + a.dataWygasniecia + '</td>' +
+      '<td><span class="badge ' + cls + '">' + a.dniDoWygasniecia + 'd</span></td>' +
+      '<td>' + esc(a.wyslano) + '</td></tr>';
+  }).join('');
+
+  // Mobile
+  document.getElementById('alerts-mobile-list').innerHTML = sorted.map(a => {
+    const d = Number(a.dniDoWygasniecia);
+    const isOverdue = d < 0;
+    return '<div class="am-card' + (isOverdue ? ' am-overdue' : '') + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">' +
+        '<span style="font-family:var(--mono);font-weight:700;font-size:13px;">' + esc(a.nrRej) + '</span>' +
+        '<span class="badge ' + (isOverdue ? 'badge-danger' : 'badge-warn') + '">' + a.dniDoWygasniecia + 'd</span>' +
+      '</div>' +
+      '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">' + esc(a.markaModel) + '</div>' +
+      '<div style="font-size:12px;display:flex;gap:12px;">' +
+        '<span><span class="badge badge-accent">' + esc(a.typAlertu) + '</span></span>' +
+        '<span style="color:var(--text-secondary);">Wygasa: ' + a.dataWygasniecia + '</span>' +
+      '</div>' +
+      '<div style="font-size:10px;color:var(--text-secondary);margin-top:6px;">' + a.timestamp + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+async function manualAlertCheck() {
+  showLoader(true);
+  const res = await apiPost('runAlerts', {});
+  showLoader(false);
+  if (res.error) { toast(res.error, 'error'); return; }
+  toast(res.message || 'Sprawdzono alerty.', 'success');
+  await loadAll();
+}
+</script>
+</body>
+</html>
